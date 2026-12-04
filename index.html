@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كاشير المطعم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, a cashier screen used all day
+   IDEA a real restaurant POS terminal: big tappable item keys + a printed ticket strip
+   PICTURE the live ticket (receipt paper) beside the grid of item keys
+   COLOUR white ground, near-black ink, tomato red lead, saffron support, basil green for "paid"
+   TYPE Cairo 800 for figures and titles + Cairo text
+   LAYOUT laptop: items grid (right, RTL) + ticket column (left); phone: items, then ticket, sticky total bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--panel:light-dark(#f4f4f2,#1d1d1d);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#62625e,#a9a9a4);--line:light-dark(#dededa,#333);--red:light-dark(#d93a1f,#ff5a3c);--sun:light-dark(#f5b301,#ffc533);--ok:light-dark(#1f8a4c,#3ccf7c);--paper:light-dark(#fffdf7,#262420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,Tahoma,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:26px;font-weight:800;line-height:1.1}
+header h1 b{color:var(--red)}
+.tabs{display:flex;gap:6px;margin-inline-start:auto;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-weight:600;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{color:var(--mute);font-size:14px}
+main{padding-block:16px 96px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cats button{border:0;background:var(--panel);border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+.cats button[aria-pressed=true]{background:var(--red);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:14px;min-height:150px;transition:transform .08s}
+.item:hover{border-color:var(--ink)}
+.item:active{transform:scale(.96)}
+.item svg{width:46px;height:46px;margin-bottom:auto}
+.item .n{font-weight:700;font-size:17px;line-height:1.3}
+.item .p{font-weight:800;font-size:20px;color:var(--red)}
+.item .q{position:absolute;top:10px;inset-inline-end:10px;background:var(--sun);color:#151515;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:14px;padding:0 6px}
+.ticket{position:sticky;top:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px 16px 4px 4px;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;max-height:calc(100svh - 110px)}
+.ticket::after{content:"";height:10px;background:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 8px) 0 0/16px 10px repeat-x;margin-bottom:-10px}
+.th{display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 10px;border-bottom:2px dashed var(--line)}
+.th h2{margin:0;font-size:22px;font-weight:800}
+.lines{overflow:auto;padding:6px 18px;flex:1;min-height:120px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.line .n{font-weight:700}
+.line .u{color:var(--mute);font-size:13px}
+.line .t{font-weight:800;text-align:end}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:800;font-size:18px;line-height:1}
+.qty b{min-width:24px;text-align:center}
+.qty .del{margin-inline-start:6px;color:var(--red);border-color:transparent;background:transparent;font-size:14px;width:auto;padding:0 6px}
+.empty{color:var(--mute);text-align:center;padding:32px 8px}
+.sum{padding:12px 18px 18px;border-top:2px dashed var(--line);display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row input{width:72px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;text-align:center}
+.row label{display:flex;align-items:center;gap:8px}
+.total{font-size:26px;font-weight:800;border-top:2px solid var(--ink);padding-top:8px;margin-top:4px}
+.acts{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}
+.btn{border:0;border-radius:12px;min-height:54px;font-weight:800;font-size:18px}
+.btn.pay{background:var(--red);color:#fff}
+.btn.pay:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:var(--panel)}
+.bar{display:none}
+dialog{border:0;border-radius:20px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+.dlg{padding:22px;display:grid;gap:14px}
+.dlg h3{margin:0;font-size:24px;font-weight:800}
+.big{font-size:40px;font-weight:800;color:var(--red);line-height:1.1}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.methods button{border:2px solid var(--line);border-radius:12px;min-height:54px;background:var(--bg);font-weight:700}
+.methods button[aria-pressed=true]{border-color:var(--ink);background:var(--panel)}
+.paid input{width:100%;font-size:24px;font-weight:800;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 12px;min-height:40px;font-weight:700}
+.change{font-size:22px;font-weight:800}
+.change.ok{color:var(--ok)}.change.bad{color:var(--red)}
+.receipt{background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:14px;font-size:14px}
+.receipt .row{padding:2px 0}
+.receipt h4{margin:0 0 6px;text-align:center;font-size:18px}
+.panel{background:var(--panel);border-radius:16px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:18px}
+.kpis div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis b{display:block;font-size:30px;font-weight:800;line-height:1.2}
+.kpis span{color:var(--mute);font-size:14px}
+.hbar{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:10px;align-items:center;padding:6px 0}
+.hbar i{display:block;height:18px;background:var(--red);border-radius:4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+td select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.small{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;min-height:40px;font-weight:700}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+h2.sec{font-size:28px;font-weight:800;margin:4px 0 14px}
+@media(max-width:860px){.pos{grid-template-columns:minmax(0,1fr)}.ticket{position:static;max-height:none}.bar{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}.bar b{font-size:22px}.bar button{background:var(--red);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:800}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.item{min-height:128px}header h1{font-size:22px}.hbar{grid-template-columns:7em minmax(0,1fr) 3.5em}}
+@media(prefers-reduced-motion:reduce){.item{transition:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>مطعم <b>البيت</b> · كاشير</h1>
+  <span class="meta">الموظف: أحمد · <span id="clock" class="num"></span></span>
+  <nav class="tabs">
+    <button data-v="pos" aria-pressed="true">الكاشير</button>
+    <button data-v="menu" aria-pressed="false">إدارة المنيو</button>
+    <button data-v="report" aria-pressed="false">تقرير اليوم</button>
+  </nav>
+</header>
+
+<main>
+  <section id="v-pos" class="pos">
+    <div>
+      <div class="cats" id="cats"></div>
+      <div class="grid" id="grid"></div>
+      <p class="note">نموذج تجريبي: الأصناف والأسعار أمثلة. دوس على أي صنف يتضاف للفاتورة.</p>
+    </div>
+    <aside class="ticket" id="ticket">
+      <div class="th"><h2>الفاتورة <span class="num" id="invNo"></span></h2><span class="meta" id="count"></span></div>
+      <div class="lines" id="lines"></div>
+      <div class="sum">
+        <div class="row"><span>المجموع</span><span class="num" id="sub"></span></div>
+        <div class="row"><label for="disc">خصم <input id="disc" type="number" min="0" max="100" value="0"> %</label><span class="num" id="discV"></span></div>
+        <div class="row"><label><input id="taxOn" type="checkbox" checked style="width:auto"> ضريبة ١٤٪</label><span class="num" id="tax"></span></div>
+        <div class="row total"><span>الإجمالي</span><span class="num" id="tot"></span></div>
+        <div class="acts">
+          <button class="btn ghost" id="clear">إلغاء</button>
+          <button class="btn pay" id="pay">دفع</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section id="v-menu" hidden>
+    <h2 class="sec">إدارة المنيو</h2>
+    <div class="panel">
+      <div class="scroll"><table><thead><tr><th>الصنف</th><th>الفئة</th><th style="width:8em">السعر (ج)</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="small" id="addItem">+ إضافة صنف</button><button class="small" id="resetMenu">رجّع المنيو الأصلي</button></div>
+      <p class="note">أي تعديل في الاسم أو السعر بيظهر في شاشة الكاشير على طول.</p>
+    </div>
+  </section>
+
+  <section id="v-report" hidden>
+    <h2 class="sec">تقرير اليوم</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel"><h3 style="margin:0 0 8px">أكتر الأصناف مبيعًا</h3><div id="top"></div></div>
+    <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 8px">الفواتير</h3><div class="scroll"><table><thead><tr><th>رقم</th><th>الوقت</th><th>الدفع</th><th>الإجمالي</th></tr></thead><tbody id="sales"></tbody></table></div>
+    <button class="small" id="resetDay" style="margin-top:12px">قفل اليوم (مسح التقرير)</button></div>
+  </section>
+</main>
+
+<div class="bar"><span>الإجمالي <b class="num" id="barTot"></b></span><button id="barGo">عرض الفاتورة</button></div>
+
+<dialog id="dlg"><form method="dialog" class="dlg" id="payForm">
+  <h3>تحصيل الفاتورة <span class="num" id="dInv"></span></h3>
+  <div><span class="meta">المطلوب</span><div class="big num" id="dTot"></div></div>
+  <div class="methods"><button type="button" data-m="كاش" aria-pressed="true">كاش</button><button type="button" data-m="فيزا" aria-pressed="false">فيزا</button></div>
+  <div class="paid" id="cashBox"><label for="paidIn" class="meta">المدفوع من العميل</label><input id="paidIn" type="number" inputmode="decimal" min="0"><div class="quick" id="quick" style="margin-top:8px"></div></div>
+  <div class="row"><span>الباقي للعميل</span><span class="change num" id="chg"></span></div>
+  <div class="acts"><button type="button" class="btn ghost" id="cancelPay">رجوع</button><button type="button" class="btn pay" id="confirm">تم الدفع</button></div>
+</form></dialog>
+
+<dialog id="done"><div class="dlg">
+  <h3 style="color:var(--ok)">تم الدفع ✓</h3>
+  <div class="receipt" id="rcpt"></div>
+  <button class="btn pay" id="next">فاتورة جديدة</button>
+</div></dialog>
+
+<script>
+{
+const ICON={
+ sand:'<svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="20" rx="10" fill="#e9b872"/><path d="M10 22h28" stroke="#7a9e3a" stroke-width="4" stroke-linecap="round"/><path d="M10 27h28" stroke="#d93a1f" stroke-width="3" stroke-linecap="round"/></svg>',
+ meal:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="30" rx="20" ry="10" fill="#dededa"/><ellipse cx="24" cy="28" rx="15" ry="7" fill="#fff"/><path d="M14 27c3-7 10-8 14-4 3-3 8-1 7 4z" fill="#c8742b"/><circle cx="31" cy="28" r="3" fill="#7a9e3a"/></svg>',
+ side:'<svg viewBox="0 0 48 48"><path d="M12 18h24l-3 24H15z" fill="#d93a1f"/><g fill="#f5b301"><rect x="15" y="6" width="4" height="16" rx="1"/><rect x="21" y="4" width="4" height="18" rx="1"/><rect x="27" y="7" width="4" height="15" rx="1"/></g></svg>',
+ drink:'<svg viewBox="0 0 48 48"><path d="M14 12h20l-3 32H17z" fill="#1d5fa8"/><rect x="13" y="9" width="22" height="5" rx="2" fill="#151515"/><path d="M26 9l4-7" stroke="#151515" stroke-width="3"/><rect x="16" y="22" width="16" height="7" fill="#fff" opacity=".85"/></svg>',
+ sweet:'<svg viewBox="0 0 48 48"><path d="M6 32 40 18v18H6z" fill="#f3d8b0"/><path d="M6 32 40 18v6L6 38z" fill="#7b3f20"/><circle cx="34" cy="14" r="4" fill="#d93a1f"/></svg>'
+};
+const CATS=[['all','الكل'],['sand','سندوتشات'],['meal','وجبات'],['side','إضافات'],['drink','مشروبات'],['sweet','حلويات']];
+const DEF=[
+ {id:1,n:'شاورما فراخ',c:'sand',p:60},{id:2,n:'برجر لحم',c:'sand',p:85},{id:3,n:'كفتة',c:'sand',p:55},{id:4,n:'فلافل',c:'sand',p:15},
+ {id:5,n:'وجبة فراخ مشوية',c:'meal',p:140},{id:6,n:'وجبة كباب',c:'meal',p:190},{id:7,n:'كشري كبير',c:'meal',p:45},
+ {id:8,n:'بطاطس',c:'side',p:30},{id:9,n:'سلطة خضرا',c:'side',p:20},{id:10,n:'طحينة',c:'side',p:10},
+ {id:11,n:'بيبسي',c:'drink',p:15},{id:12,n:'مياه',c:'drink',p:8},{id:13,n:'عصير مانجا',c:'drink',p:35},
+ {id:14,n:'أم علي',c:'sweet',p:45},{id:15,n:'كنافة',c:'sweet',p:50}
+];
+const ls={get(k,d){try{const v=localStorage.getItem('pos_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pos_'+k,JSON.stringify(v))}catch(e){}}};
+let menu=ls.get('menu',DEF.map(x=>({...x})));
+let sales=ls.get('sales',[{no:1,t:'12:10 م',m:'كاش',total:262,items:{1:2,11:2,8:1}},{no:2,t:'12:45 م',m:'فيزا',total:433,items:{5:2,9:2,13:1}},{no:3,t:'01:30 م',m:'كاش',total:154,items:{2:1,8:1,11:2}}]);
+let inv=ls.get('inv',4);
+let cart={1:2,11:3,2:1};
+let cat='all',method='كاش';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ar=n=>Number(n).toLocaleString('ar-EG',{maximumFractionDigits:2});
+const money=n=>ar(n)+' ج';
+const find=id=>menu.find(m=>m.id==id);
+function calc(){let sub=0;for(const id in cart){const m=find(id);if(m)sub+=m.p*cart[id]}const d=Math.min(100,Math.max(0,+$('disc').value||0));const dv=sub*d/100;const tax=$('taxOn').checked?(sub-dv)*.14:0;return{sub,dv,tax,tot:Math.round((sub-dv+tax)*100)/100}}
+function renderCats(){$('cats').innerHTML=CATS.map(([k,l])=>`<button data-c="${k}" aria-pressed="${k==cat}">${l}</button>`).join('')}
+function renderGrid(){$('grid').innerHTML=menu.filter(m=>cat=='all'||m.c==cat).map(m=>`<button class="item" data-id="${m.id}">${ICON[m.c]||ICON.meal}${cart[m.id]?`<span class="q num">${ar(cart[m.id])}</span>`:''}<span class="n">${esc(m.n)}</span><span class="p num">${money(m.p)}</span></button>`).join('')}
+function renderTicket(){
+ const ids=Object.keys(cart).filter(id=>find(id));
+ $('invNo').textContent='#'+String(inv).padStart(4,'0');
+ const cnt=ids.reduce((a,id)=>a+cart[id],0);
+ $('count').textContent=cnt?ar(cnt)+' صنف':'';
+ $('lines').innerHTML=ids.length?ids.map(id=>{const m=find(id);return`<div class="line"><div><div class="n">${esc(m.n)}</div><div class="u num">${money(m.p)} للواحد</div></div><div class="t num">${money(m.p*cart[id])}</div><div class="qty" style="grid-column:1/-1"><button data-a="-" data-id="${id}" aria-label="أقل">−</button><b class="num">${ar(cart[id])}</b><button data-a="+" data-id="${id}" aria-label="أكتر">+</button><button class="del" data-a="x" data-id="${id}">مسح</button></div></div>`}).join(''):'<div class="empty">الفاتورة فاضية<br>دوس على صنف عشان تضيفه</div>';
+ const c=calc();
+ $('sub').textContent=money(c.sub);$('discV').textContent=c.dv?'− '+money(c.dv):money(0);$('tax').textContent=money(c.tax);$('tot').textContent=money(c.tot);$('barTot').textContent=money(c.tot);
+ $('pay').disabled=!ids.length;$('barGo').textContent=ids.length?'عرض الفاتورة ('+ar(cnt)+')':'عرض الفاتورة';
+}
+function render(){renderCats();renderGrid();renderTicket()}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;render()};
+$('grid').onclick=e=>{const b=e.target.closest('.item');if(!b)return;const id=b.dataset.id;cart[id]=(cart[id]||0)+1;render()};
+$('lines').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id;if(b.dataset.a=='+')cart[id]++;else if(b.dataset.a=='-'){cart[id]--;if(cart[id]<=0)delete cart[id]}else delete cart[id];render()};
+$('disc').oninput=renderTicket;$('taxOn').onchange=renderTicket;
+let armed=false;
+$('clear').onclick=()=>{if(!Object.keys(cart).length)return;if(!armed){armed=true;$('clear').textContent='متأكد؟';setTimeout(()=>{armed=false;$('clear').textContent='إلغاء'},2500);return}armed=false;$('clear').textContent='إلغاء';cart={};$('disc').value=0;render()};
+$('barGo').onclick=()=>$('ticket').scrollIntoView({behavior:'smooth'});
+function updChange(){const t=calc().tot;if(method=='فيزا'){$('chg').textContent=money(0);$('chg').className='change num ok';$('confirm').disabled=false;return}const p=+$('paidIn').value||0;const d=p-t;$('chg').textContent=d>=0?money(d):'ناقص '+money(-d);$('chg').className='change num '+(d>=0?'ok':'bad');$('confirm').disabled=d<0}
+function setMethod(m){method=m;document.querySelectorAll('.methods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));$('cashBox').hidden=m!='كاش';updChange()}
+$('pay').onclick=()=>{const t=calc().tot;$('dInv').textContent='#'+String(inv).padStart(4,'0');$('dTot').textContent=money(t);$('paidIn').value='';const r=[t,Math.ceil(t/50)*50,Math.ceil(t/100)*100,Math.ceil(t/200)*200];$('quick').innerHTML=[...new Set(r)].map(v=>`<button type="button" data-v="${v}" class="num">${ar(v)}</button>`).join('');setMethod('كاش');$('dlg').showModal()};
+document.querySelector('.methods').onclick=e=>{const b=e.target.closest('button');if(b)setMethod(b.dataset.m)};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('paidIn').value=b.dataset.v;updChange()};
+$('paidIn').oninput=updChange;$('cancelPay').onclick=()=>$('dlg').close();
+$('payForm').onsubmit=e=>e.preventDefault();
+$('confirm').onclick=()=>{
+ const c=calc();const now=new Date();const t=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});const paid=method=='كاش'?(+$('paidIn').value||c.tot):c.tot;
+ const rec={no:inv,t,m:method,total:c.tot,items:{...cart}};sales.push(rec);ls.set('sales',sales);
+ $('rcpt').innerHTML=`<h4>مطعم البيت</h4><div class="row meta"><span>فاتورة #${String(inv).padStart(4,'0')}</span><span>${esc(t)}</span></div><hr>`+Object.keys(cart).map(id=>{const m=find(id);return`<div class="row"><span>${ar(cart[id])} × ${esc(m.n)}</span><span class="num">${money(m.p*cart[id])}</span></div>`}).join('')+`<hr><div class="row"><span>المجموع</span><span class="num">${money(c.sub)}</span></div>${c.dv?`<div class="row"><span>خصم</span><span class="num">− ${money(c.dv)}</span></div>`:''}${c.tax?`<div class="row"><span>ضريبة ١٤٪</span><span class="num">${money(c.tax)}</span></div>`:''}<div class="row" style="font-weight:800;font-size:17px"><span>الإجمالي</span><span class="num">${money(c.tot)}</span></div><div class="row"><span>${method}</span><span class="num">${money(paid)}</span></div>${method=='كاش'?`<div class="row"><span>الباقي</span><span class="num">${money(paid-c.tot)}</span></div>`:''}<p style="text-align:center;margin:8px 0 0">شكرًا لزيارتكم</p>`;
+ inv++;ls.set('inv',inv);$('dlg').close();$('done').showModal()};
+$('next').onclick=()=>{cart={};$('disc').value=0;$('done').close();render()};
+function renderMenu(){$('mrows').innerHTML=menu.map(m=>`<tr data-id="${m.id}"><td><input data-f="n" value="${esc(m.n)}"></td><td><select data-f="c">${CATS.slice(1).map(([k,l])=>`<option value="${k}"${k==m.c?' selected':''}>${l}</option>`).join('')}</select></td><td><input data-f="p" type="number" min="0" value="${m.p}"></td><td><button class="small" data-del style="color:var(--red)">مسح</button></td></tr>`).join('')}
+$('mrows').oninput=$('mrows').onchange=e=>{const tr=e.target.closest('tr');const m=find(tr.dataset.id);const f=e.target.dataset.f;if(!f)return;m[f]=f=='p'?Math.max(0,+e.target.value||0):e.target.value;ls.set('menu',menu)};
+$('mrows').onclick=e=>{if(!e.target.closest('[data-del]'))return;const id=+e.target.closest('tr').dataset.id;menu=menu.filter(m=>m.id!==id);delete cart[id];ls.set('menu',menu);renderMenu()};
+$('addItem').onclick=()=>{const id=Math.max(0,...menu.map(m=>m.id))+1;menu.push({id,n:'صنف جديد',c:'meal',p:50});ls.set('menu',menu);renderMenu();const ins=$('mrows').querySelectorAll('tr:last-child input');ins[0].focus();ins[0].select()};
+$('resetMenu').onclick=()=>{menu=DEF.map(x=>({...x}));ls.set('menu',menu);renderMenu()};
+function renderReport(){
+ const tot=sales.reduce((a,s)=>a+s.total,0);const cash=sales.filter(s=>s.m=='كاش').reduce((a,s)=>a+s.total,0);
+ $('kpis').innerHTML=`<div><b class="num">${money(tot)}</b><span>إجمالي المبيعات</span></div><div><b class="num">${ar(sales.length)}</b><span>عدد الفواتير</span></div><div><b class="num">${money(sales.length?tot/sales.length:0)}</b><span>متوسط الفاتورة</span></div><div><b class="num">${money(cash)}</b><span>كاش في الدرج</span></div>`;
+ const q={};sales.forEach(s=>{for(const id in s.items)q[id]=(q[id]||0)+s.items[id]});
+ const top=Object.entries(q).filter(([id])=>find(id)).sort((a,b)=>b[1]-a[1]).slice(0,6);const mx=top.length?top[0][1]:1;
+ $('top').innerHTML=top.length?top.map(([id,n])=>`<div class="hbar"><span>${esc(find(id).n)}</span><i style="width:${n/mx*100}%"></i><span class="num">${ar(n)}</span></div>`).join(''):'<p class="meta">لسه مفيش مبيعات النهارده.</p>';
+ $('sales').innerHTML=sales.slice().reverse().map(s=>`<tr><td class="num">#${String(s.no).padStart(4,'0')}</td><td class="num">${esc(s.t)}</td><td>${esc(s.m)}</td><td class="num">${money(s.total)}</td></tr>`).join('');
+}
+let dayArmed=false;
+$('resetDay').onclick=()=>{if(!dayArmed){dayArmed=true;$('resetDay').textContent='دوس تاني للتأكيد';setTimeout(()=>{dayArmed=false;$('resetDay').textContent='قفل اليوم (مسح التقرير)'},2500);return}dayArmed=false;$('resetDay').textContent='قفل اليوم (مسح التقرير)';sales=[];ls.set('sales',sales);renderReport()};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x==b));['pos','menu','report'].forEach(k=>$('v-'+k).hidden=k!=v);document.querySelector('.bar').style.visibility=v=='pos'?'':'hidden';if(v=='menu')renderMenu();if(v=='report')renderReport();if(v=='pos')render()};
+const tick=()=>$('clock').textContent=new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});tick();setInterval(tick,30000);
+document.documentElement.dir='rtl';document.documentElement.lang='ar';
+render();
+}
+</script>
+</body>
+</html>
